@@ -41,3 +41,23 @@ class TicketModelTest(TestCase):
         self.assertFalse(ticket.is_auto)
         self.assertEqual(ticket.user, self.user)
         self.assertEqual(ticket.round, self.round)
+
+
+class AuthTest(TestCase):
+    def test_signup_creates_user(self):
+        response = self.client.post('/accounts/signup/', {
+            'username': 'newuser',
+            'password1': 'Complexpass123!',
+            'password2': 'Complexpass123!',
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(User.objects.filter(username='newuser').exists())
+
+    def test_login_establishes_session(self):
+        User.objects.create_user(username='loginuser', password='Complexpass123!')
+        response = self.client.post('/accounts/login/', {
+            'username': 'loginuser',
+            'password': 'Complexpass123!',
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('_auth_user_id', self.client.session)
