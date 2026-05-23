@@ -1,3 +1,4 @@
+import datetime
 import random
 
 from django.contrib import messages
@@ -6,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
+from django.utils import timezone
 from django.views.generic import CreateView
 
 from .models import LottoRound, Ticket
@@ -77,6 +79,40 @@ def result_detail(request, round_number):
 
 
 @staff_member_required(login_url='/accounts/login/')
+def admin_create_round(request):
+    if request.method == 'POST':
+        try:
+            round_number = int(request.POST['round_number'])
+            draw_date_str = request.POST.get('draw_date', '')
+            draw_date = timezone.make_aware(datetime.datetime.fromisoformat(draw_date_str))
+        except (KeyError, ValueError, TypeError):
+            messages.error(request, 'Invalid input. Please check round number and date.')
+            return redirect('lotto:admin_create_round')
+
+        if LottoRound.objects.filter(round_number=round_number).exists():
+            messages.error(request, f'Round {round_number} already exists.')
+            return redirect('lotto:admin_create_round')
+
+        LottoRound.objects.create(
+            round_number=round_number,
+            draw_date=draw_date,
+            num1=0, num2=0, num3=0, num4=0, num5=0, num6=0,
+            bonus_num=0,
+            is_drawn=False,
+        )
+        messages.success(request, f'Round {round_number} created successfully.')
+        return redirect('lotto:admin_draw')
+
+    last = LottoRound.objects.order_by('-round_number').first()
+    next_round = (last.round_number + 1) if last else 1
+    now_local = timezone.localtime(timezone.now()).strftime('%Y-%m-%dT%H:%M')
+    return render(request, 'lotto/admin_create_round.html', {
+        'next_round': next_round,
+        'now_local': now_local,
+    })
+
+
+@staff_member_required(login_url='/accounts/login/')
 def admin_draw(request):
     open_round = LottoRound.objects.filter(is_drawn=False).order_by('-round_number').first()
 
@@ -85,6 +121,7 @@ def admin_draw(request):
             messages.error(request, 'No active round to draw.')
             return redirect('lotto:admin_draw')
 
+        # Always generate winning numbers server-side at draw time
         winning_nums = random.sample(range(1, 46), 6)
         bonus_num = random.choice([n for n in range(1, 46) if n not in winning_nums])
 

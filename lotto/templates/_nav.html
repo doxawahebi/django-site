@@ -5,6 +5,7 @@
         | <a href="{% url 'lotto:my_tickets' %}">My Tickets</a>
         | <a href="{% url 'lotto:results' %}">Results</a>
         {% if user.is_staff %}
+        | <a href="{% url 'lotto:admin_create_round' %}">New Round</a>
         | <a href="{% url 'lotto:admin_draw' %}">Draw</a>
         | <a href="{% url 'lotto:admin_sales' %}">Sales</a>
         {% endif %}

@@ -4,16 +4,48 @@
 <h2>Trigger Draw</h2>
 
 {% if open_round %}
-<p>Active round: <strong>Round {{ open_round.round_number }}</strong> (draw date: {{ open_round.draw_date|date:"Y-m-d" }})</p>
+<p>Active round: <strong>Round {{ open_round.round_number }}</strong>
+   (draw date: {{ open_round.draw_date|date:"Y-m-d H:i" }})</p>
+
+<h3>Number Preview</h3>
+<p>Use this to preview a possible draw outcome. The official winning numbers are
+   generated securely by the server when you confirm — this preview is not used.</p>
+
+<div id="preview">
+    <span id="preview-nums">—</span>
+    &nbsp;|&nbsp; Bonus: <span id="preview-bonus">—</span>
+</div>
+<button type="button" onclick="rollPreview()">Generate Preview</button>
+<br><br>
+
 <form method="post">
     {% csrf_token %}
-    <button type="submit" onclick="return confirm('Trigger draw for Round {{ open_round.round_number }}?');">
-        Draw Round {{ open_round.round_number }}
+    <button type="submit" onclick="return confirm('Execute draw for Round {{ open_round.round_number }}? Winning numbers will be generated now.');">
+        Confirm Draw for Round {{ open_round.round_number }}
     </button>
 </form>
+
 {% else %}
-<p>No active round is open. Create one via the <a href="{% url 'admin:lotto_lottoround_add' %}">Django admin</a>.</p>
+<p>No active round. <a href="{% url 'lotto:admin_create_round' %}">Create a new round</a>.</p>
 {% endif %}
 
 <p><a href="{% url 'lotto:admin_sales' %}">View sales / winners</a></p>
+
+<script>
+function rollPreview() {
+    var nums = [];
+    while (nums.length < 6) {
+        var n = Math.floor(Math.random() * 45) + 1;
+        if (nums.indexOf(n) === -1) nums.push(n);
+    }
+    var pool = [];
+    for (var i = 1; i <= 45; i++) {
+        if (nums.indexOf(i) === -1) pool.push(i);
+    }
+    var bonus = pool[Math.floor(Math.random() * pool.length)];
+
+    document.getElementById('preview-nums').textContent = nums.join('  ');
+    document.getElementById('preview-bonus').textContent = bonus;
+}
+</script>
 {% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Admin — Create Round{% endblock %}
+{% block content %}
+<h2>Create New Round</h2>
+
+<form method="post" id="create-form">
+    {% csrf_token %}
+
+    <div>
+        <label>Round Number:
+            <input type="number" name="round_number" id="round_number"
+                   value="{{ next_round }}" min="1" required>
+        </label>
+        <button type="button" onclick="autoRoundNumber()">Auto</button>
+    </div>
+    <br>
+
+    <div>
+        <label>Draw Date &amp; Time:
+            <input type="datetime-local" name="draw_date" id="draw_date"
+                   value="{{ now_local }}" required>
+        </label>
+        <button type="button" onclick="autoDrawDate()">Now</button>
+    </div>
+    <br>
+
+    <button type="submit">Create Round</button>
+</form>
+
+<script>
+var nextRound = {{ next_round }};
+
+function autoRoundNumber() {
+    document.getElementById('round_number').value = nextRound;
+}
+
+function autoDrawDate() {
+    var now = new Date();
+    var pad = function(n) { return n < 10 ? '0' + n : n; };
+    var local = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate())
+              + 'T' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+    document.getElementById('draw_date').value = local;
+}
+</script>
+
+<p><a href="{% url 'lotto:admin_draw' %}">Back to draw</a></p>
+{% endblock %}

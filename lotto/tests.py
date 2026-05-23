@@ -234,3 +234,58 @@ class AdminDrawTest(TestCase):
         self.client.login(username='player', password='Complexpass123!')
         response = self.client.get('/lotto/admin/draw/')
         self.assertNotEqual(response.status_code, 200)
+
+    def test_draw_generates_numbers_server_side(self):
+        # Winning numbers must be set by server at draw time, not taken from any preview
+        self.client.post('/lotto/admin/draw/')
+        self.round.refresh_from_db()
+        nums = [self.round.num1, self.round.num2, self.round.num3,
+                self.round.num4, self.round.num5, self.round.num6]
+        self.assertTrue(all(1 <= n <= 45 for n in nums))
+        self.assertEqual(len(set(nums)), 6)
+        self.assertNotIn(self.round.bonus_num, nums)
+
+
+class AdminCreateRoundTest(TestCase):
+    def setUp(self):
+        self.staff = User.objects.create_user(
+            username='admin', password='Complexpass123!', is_staff=True
+        )
+        self.client.login(username='admin', password='Complexpass123!')
+
+    def test_create_round_page_loads(self):
+        response = self.client.get('/lotto/admin/create-round/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'autoRoundNumber')
+
+    def test_create_round_suggests_next_sequential_number(self):
+        LottoRound.objects.create(
+            round_number=5, draw_date=timezone.now(),
+            num1=0, num2=0, num3=0, num4=0, num5=0, num6=0,
+            bonus_num=0, is_drawn=False,
+        )
+        response = self.client.get('/lotto/admin/create-round/')
+        self.assertContains(response, '6')
+
+    def test_create_round_post_creates_round(self):
+        from django.utils.timezone import now
+        draw_dt = now().strftime('%Y-%m-%dT%H:%M')
+        response = self.client.post('/lotto/admin/create-round/', {
+            'round_number': 10,
+            'draw_date': draw_dt,
+        })
+        self.assertRedirects(response, '/lotto/admin/draw/')
+        self.assertTrue(LottoRound.objects.filter(round_number=10, is_drawn=False).exists())
+
+    def test_create_round_rejects_duplicate_number(self):
+        LottoRound.objects.create(
+            round_number=3, draw_date=timezone.now(),
+            num1=0, num2=0, num3=0, num4=0, num5=0, num6=0,
+            bonus_num=0, is_drawn=False,
+        )
+        from django.utils.timezone import now
+        response = self.client.post('/lotto/admin/create-round/', {
+            'round_number': 3,
+            'draw_date': now().strftime('%Y-%m-%dT%H:%M'),
+        })
+        self.assertEqual(LottoRound.objects.filter(round_number=3).count(), 1)
