@@ -1,4 +1,7 @@
+import random
+
 from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.shortcuts import get_object_or_404, redirect, render
@@ -6,6 +9,7 @@ from django.urls import reverse_lazy
 from django.views.generic import CreateView
 
 from .models import LottoRound, Ticket
+from .utils import calculate_rank
 
 
 class SignUpView(CreateView):
@@ -69,4 +73,49 @@ def result_detail(request, round_number):
     return render(request, 'lotto/result_detail.html', {
         'round': lotto_round,
         'user_tickets': user_tickets,
+    })
+
+
+@staff_member_required(login_url='/accounts/login/')
+def admin_draw(request):
+    open_round = LottoRound.objects.filter(is_drawn=False).order_by('-round_number').first()
+
+    if request.method == 'POST':
+        if open_round is None:
+            messages.error(request, 'No active round to draw.')
+            return redirect('lotto:admin_draw')
+
+        winning_nums = random.sample(range(1, 46), 6)
+        bonus_num = random.choice([n for n in range(1, 46) if n not in winning_nums])
+
+        open_round.num1, open_round.num2, open_round.num3 = winning_nums[0], winning_nums[1], winning_nums[2]
+        open_round.num4, open_round.num5, open_round.num6 = winning_nums[3], winning_nums[4], winning_nums[5]
+        open_round.bonus_num = bonus_num
+        open_round.is_drawn = True
+        open_round.save()
+
+        tickets = Ticket.objects.filter(round=open_round)
+        for ticket in tickets:
+            ticket_nums = [ticket.num1, ticket.num2, ticket.num3,
+                           ticket.num4, ticket.num5, ticket.num6]
+            ticket.rank = calculate_rank(ticket_nums, winning_nums, bonus_num)
+        Ticket.objects.bulk_update(tickets, ['rank'])
+
+        messages.success(request, f'Round {open_round.round_number} draw completed successfully.')
+        return redirect('lotto:admin_draw')
+
+    return render(request, 'lotto/admin_draw.html', {'open_round': open_round})
+
+
+@staff_member_required(login_url='/accounts/login/')
+def admin_sales(request):
+    round_filter = request.GET.get('round', '')
+    tickets = Ticket.objects.select_related('user', 'round').order_by('-round__round_number', '-purchased_at')
+    if round_filter:
+        tickets = tickets.filter(round__round_number=round_filter)
+    rounds = LottoRound.objects.order_by('-round_number')
+    return render(request, 'lotto/admin_sales.html', {
+        'tickets': tickets,
+        'rounds': rounds,
+        'round_filter': round_filter,
     })

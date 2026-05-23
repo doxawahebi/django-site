@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Admin — Sales{% endblock %}
+{% block content %}
+<h2>Sales &amp; Winners</h2>
+
+<form method="get">
+    Filter by round:
+    <select name="round" onchange="this.form.submit()">
+        <option value="">All rounds</option>
+        {% for r in rounds %}
+        <option value="{{ r.round_number }}" {% if round_filter == r.round_number|stringformat:"s" %}selected{% endif %}>
+            Round {{ r.round_number }}
+        </option>
+        {% endfor %}
+    </select>
+</form>
+
+{% if tickets %}
+<table border="1" cellpadding="6">
+    <thead>
+        <tr>
+            <th>Round</th>
+            <th>User</th>
+            <th>Numbers</th>
+            <th>Type</th>
+            <th>Rank</th>
+            <th>Purchased</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for ticket in tickets %}
+        <tr>
+            <td>{{ ticket.round.round_number }}</td>
+            <td>{{ ticket.user.username }}</td>
+            <td>{{ ticket.num1 }} {{ ticket.num2 }} {{ ticket.num3 }} {{ ticket.num4 }} {{ ticket.num5 }} {{ ticket.num6 }}</td>
+            <td>{% if ticket.is_auto %}Auto{% else %}Manual{% endif %}</td>
+            <td>{% if ticket.rank is not None %}{% if ticket.rank == 0 %}No prize{% else %}Rank {{ ticket.rank }}{% endif %}{% else %}Pending{% endif %}</td>
+            <td>{{ ticket.purchased_at|date:"Y-m-d H:i" }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>No tickets found.</p>
+{% endif %}
+
+<p><a href="{% url 'lotto:admin_draw' %}">Back to draw</a></p>
+{% endblock %}

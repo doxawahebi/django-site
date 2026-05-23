@@ -178,3 +178,59 @@ class ResultViewTest(TestCase):
         self.client.login(username='viewer', password='Complexpass123!')
         response = self.client.get('/lotto/results/1/')
         self.assertContains(response, 'Rank 1')
+
+
+class AdminDrawTest(TestCase):
+    def setUp(self):
+        self.staff = User.objects.create_user(
+            username='admin', password='Complexpass123!', is_staff=True
+        )
+        self.user = User.objects.create_user(username='player', password='Complexpass123!')
+        self.round = LottoRound.objects.create(
+            round_number=1,
+            draw_date=timezone.now(),
+            num1=0, num2=0, num3=0, num4=0, num5=0, num6=0,
+            bonus_num=0,
+            is_drawn=False,
+        )
+        self.ticket = Ticket.objects.create(
+            user=self.user, round=self.round,
+            num1=1, num2=2, num3=3, num4=4, num5=5, num6=6,
+            is_auto=False,
+        )
+        self.client.login(username='admin', password='Complexpass123!')
+
+    def test_draw_sets_is_drawn(self):
+        self.client.post('/lotto/admin/draw/')
+        self.round.refresh_from_db()
+        self.assertTrue(self.round.is_drawn)
+
+    def test_draw_sets_winning_numbers(self):
+        self.client.post('/lotto/admin/draw/')
+        self.round.refresh_from_db()
+        nums = [self.round.num1, self.round.num2, self.round.num3,
+                self.round.num4, self.round.num5, self.round.num6]
+        self.assertEqual(len(set(nums)), 6)
+        self.assertTrue(all(1 <= n <= 45 for n in nums))
+        self.assertNotIn(self.round.bonus_num, nums)
+
+    def test_draw_updates_ticket_ranks(self):
+        self.client.post('/lotto/admin/draw/')
+        self.ticket.refresh_from_db()
+        self.assertIsNotNone(self.ticket.rank)
+        self.assertIn(self.ticket.rank, range(0, 6))
+
+    def test_sales_view_shows_tickets(self):
+        response = self.client.get('/lotto/admin/sales/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'player')
+
+    def test_sales_view_filters_by_round(self):
+        response = self.client.get('/lotto/admin/sales/?round=1')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'player')
+
+    def test_non_staff_cannot_access_draw(self):
+        self.client.login(username='player', password='Complexpass123!')
+        response = self.client.get('/lotto/admin/draw/')
+        self.assertNotEqual(response.status_code, 200)

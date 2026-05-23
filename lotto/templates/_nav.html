@@ -2,6 +2,12 @@
     <a href="{% url 'lotto:index' %}">Home</a>
     {% if user.is_authenticated %}
         | <span>{{ user.username }}</span>
+        | <a href="{% url 'lotto:my_tickets' %}">My Tickets</a>
+        | <a href="{% url 'lotto:results' %}">Results</a>
+        {% if user.is_staff %}
+        | <a href="{% url 'lotto:admin_draw' %}">Draw</a>
+        | <a href="{% url 'lotto:admin_sales' %}">Sales</a>
+        {% endif %}
         | <form method="post" action="{% url 'logout' %}" style="display:inline;">
             {% csrf_token %}
             <button type="submit">Logout</button>

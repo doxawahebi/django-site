@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Admin — Trigger Draw{% endblock %}
+{% block content %}
+<h2>Trigger Draw</h2>
+
+{% if open_round %}
+<p>Active round: <strong>Round {{ open_round.round_number }}</strong> (draw date: {{ open_round.draw_date|date:"Y-m-d" }})</p>
+<form method="post">
+    {% csrf_token %}
+    <button type="submit" onclick="return confirm('Trigger draw for Round {{ open_round.round_number }}?');">
+        Draw Round {{ open_round.round_number }}
+    </button>
+</form>
+{% else %}
+<p>No active round is open. Create one via the <a href="{% url 'admin:lotto_lottoround_add' %}">Django admin</a>.</p>
+{% endif %}
+
+<p><a href="{% url 'lotto:admin_sales' %}">View sales / winners</a></p>
+{% endblock %}

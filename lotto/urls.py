@@ -8,4 +8,6 @@ urlpatterns = [
     path('my-tickets/', views.my_tickets, name='my_tickets'),
     path('results/', views.results, name='results'),
     path('results/<int:round_number>/', views.result_detail, name='result_detail'),
+    path('admin/draw/', views.admin_draw, name='admin_draw'),
+    path('admin/sales/', views.admin_sales, name='admin_sales'),
 ]
