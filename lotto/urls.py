@@ -6,4 +6,6 @@ urlpatterns = [
     path('', views.index, name='index'),
     path('buy/', views.buy_ticket, name='buy'),
     path('my-tickets/', views.my_tickets, name='my_tickets'),
+    path('results/', views.results, name='results'),
+    path('results/<int:round_number>/', views.result_detail, name='result_detail'),
 ]

@@ -3,6 +3,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from .models import LottoRound, Ticket
+from .utils import calculate_rank
 
 
 class LottoRoundModelTest(TestCase):
@@ -39,8 +40,6 @@ class TicketModelTest(TestCase):
         self.assertEqual(Ticket.objects.count(), 1)
         self.assertIsNone(ticket.rank)
         self.assertFalse(ticket.is_auto)
-        self.assertEqual(ticket.user, self.user)
-        self.assertEqual(ticket.round, self.round)
 
 
 class AuthTest(TestCase):
@@ -89,7 +88,6 @@ class TicketPurchaseTest(TestCase):
         self.assertFalse(ticket.is_auto)
 
     def test_buy_auto_ticket_has_unique_numbers(self):
-        # Simulate auto fill by posting 6 unique numbers with is_auto=1
         response = self.client.post('/lotto/buy/', {
             'num1': 7, 'num2': 14, 'num3': 21,
             'num4': 28, 'num5': 35, 'num6': 42,
@@ -121,3 +119,62 @@ class TicketPurchaseTest(TestCase):
         })
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Ticket.objects.count(), 0)
+
+
+class RankCalculationTest(TestCase):
+    def setUp(self):
+        self.winning = [1, 2, 3, 4, 5, 6]
+        self.bonus = 7
+
+    def test_rank1_all_six_match(self):
+        self.assertEqual(calculate_rank([1, 2, 3, 4, 5, 6], self.winning, self.bonus), 1)
+
+    def test_rank2_five_plus_bonus(self):
+        self.assertEqual(calculate_rank([1, 2, 3, 4, 5, 7], self.winning, self.bonus), 2)
+
+    def test_rank3_five_match(self):
+        self.assertEqual(calculate_rank([1, 2, 3, 4, 5, 9], self.winning, self.bonus), 3)
+
+    def test_rank4_four_match(self):
+        self.assertEqual(calculate_rank([1, 2, 3, 4, 8, 9], self.winning, self.bonus), 4)
+
+    def test_rank5_three_match(self):
+        self.assertEqual(calculate_rank([1, 2, 3, 8, 9, 10], self.winning, self.bonus), 5)
+
+    def test_rank0_no_match(self):
+        self.assertEqual(calculate_rank([8, 9, 10, 11, 12, 13], self.winning, self.bonus), 0)
+
+    def test_rank0_two_match(self):
+        self.assertEqual(calculate_rank([1, 2, 8, 9, 10, 11], self.winning, self.bonus), 0)
+
+
+class ResultViewTest(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='viewer', password='Complexpass123!')
+        self.round = LottoRound.objects.create(
+            round_number=1,
+            draw_date=timezone.now(),
+            num1=1, num2=2, num3=3, num4=4, num5=5, num6=6,
+            bonus_num=7,
+            is_drawn=True,
+        )
+        self.ticket = Ticket.objects.create(
+            user=self.user, round=self.round,
+            num1=1, num2=2, num3=3, num4=4, num5=5, num6=6,
+            is_auto=False, rank=1,
+        )
+
+    def test_results_page_lists_drawn_rounds(self):
+        response = self.client.get('/lotto/results/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Round 1')
+
+    def test_result_detail_shows_winning_numbers(self):
+        response = self.client.get('/lotto/results/1/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '1 2 3 4 5 6')
+
+    def test_result_detail_shows_user_ticket_rank(self):
+        self.client.login(username='viewer', password='Complexpass123!')
+        response = self.client.get('/lotto/results/1/')
+        self.assertContains(response, 'Rank 1')

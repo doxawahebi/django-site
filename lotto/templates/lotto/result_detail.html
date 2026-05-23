@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Round {{ round.round_number }} Results{% endblock %}
+{% block content %}
+<h2>Round {{ round.round_number }} Results</h2>
+<p>Draw date: {{ round.draw_date|date:"Y-m-d" }}</p>
+<p>
+    Winning numbers:
+    <strong>{{ round.num1 }} {{ round.num2 }} {{ round.num3 }} {{ round.num4 }} {{ round.num5 }} {{ round.num6 }}</strong>
+    | Bonus: <strong>{{ round.bonus_num }}</strong>
+</p>
+
+{% if user.is_authenticated %}
+    <h3>Your Tickets</h3>
+    {% if user_tickets %}
+    <table border="1" cellpadding="6">
+        <thead>
+            <tr>
+                <th>Numbers</th>
+                <th>Type</th>
+                <th>Rank</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ticket in user_tickets %}
+            <tr>
+                <td>{{ ticket.num1 }} {{ ticket.num2 }} {{ ticket.num3 }} {{ ticket.num4 }} {{ ticket.num5 }} {{ ticket.num6 }}</td>
+                <td>{% if ticket.is_auto %}Auto{% else %}Manual{% endif %}</td>
+                <td>{% if ticket.rank is not None %}{% if ticket.rank == 0 %}No prize{% else %}Rank {{ ticket.rank }}{% endif %}{% else %}Pending{% endif %}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>You had no tickets for this round.</p>
+    {% endif %}
+{% endif %}
+
+<p><a href="{% url 'lotto:results' %}">Back to results</a></p>
+{% endblock %}

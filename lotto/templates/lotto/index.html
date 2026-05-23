@@ -7,7 +7,7 @@
     <ul>
         <li><a href="{% url 'lotto:buy' %}">Buy a ticket</a></li>
         <li><a href="{% url 'lotto:my_tickets' %}">My tickets</a></li>
-        <li><a href="/lotto/results/">Draw results</a></li>
+        <li><a href="{% url 'lotto:results' %}">Draw results</a></li>
     </ul>
 {% else %}
     <p><a href="{% url 'signup' %}">Sign up</a> or <a href="{% url 'login' %}">log in</a> to buy tickets.</p>

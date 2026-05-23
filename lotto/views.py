@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import CreateView
 
@@ -54,3 +54,19 @@ def buy_ticket(request):
 def my_tickets(request):
     tickets = Ticket.objects.filter(user=request.user).select_related('round').order_by('-purchased_at')
     return render(request, 'lotto/my_tickets.html', {'tickets': tickets})
+
+
+def results(request):
+    drawn_rounds = LottoRound.objects.filter(is_drawn=True).order_by('-round_number')
+    return render(request, 'lotto/results.html', {'drawn_rounds': drawn_rounds})
+
+
+def result_detail(request, round_number):
+    lotto_round = get_object_or_404(LottoRound, round_number=round_number, is_drawn=True)
+    user_tickets = None
+    if request.user.is_authenticated:
+        user_tickets = Ticket.objects.filter(user=request.user, round=lotto_round)
+    return render(request, 'lotto/result_detail.html', {
+        'round': lotto_round,
+        'user_tickets': user_tickets,
+    })

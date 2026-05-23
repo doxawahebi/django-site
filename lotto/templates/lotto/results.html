@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Draw Results{% endblock %}
+{% block content %}
+<h2>Draw Results</h2>
+{% if drawn_rounds %}
+<table border="1" cellpadding="6">
+    <thead>
+        <tr>
+            <th>Round</th>
+            <th>Draw Date</th>
+            <th>Winning Numbers</th>
+            <th>Bonus</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for round in drawn_rounds %}
+        <tr>
+            <td><a href="{% url 'lotto:result_detail' round.round_number %}">Round {{ round.round_number }}</a></td>
+            <td>{{ round.draw_date|date:"Y-m-d" }}</td>
+            <td>{{ round.num1 }} {{ round.num2 }} {{ round.num3 }} {{ round.num4 }} {{ round.num5 }} {{ round.num6 }}</td>
+            <td>{{ round.bonus_num }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>No draws have taken place yet.</p>
+{% endif %}
+{% endblock %}
