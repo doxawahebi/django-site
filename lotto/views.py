@@ -121,9 +121,23 @@ def admin_draw(request):
             messages.error(request, 'No active round to draw.')
             return redirect('lotto:admin_draw')
 
-        # Always generate winning numbers server-side at draw time
-        winning_nums = random.sample(range(1, 46), 6)
-        bonus_num = random.choice([n for n in range(1, 46) if n not in winning_nums])
+        if request.POST.get('manual_input') == '1':
+            try:
+                winning_nums = [int(request.POST[f'win{i}']) for i in range(1, 7)]
+                bonus_num = int(request.POST['bonus'])
+            except (KeyError, ValueError):
+                messages.error(request, 'Please fill in all 6 winning numbers and the bonus number.')
+                return redirect('lotto:admin_draw')
+
+            all_nums = winning_nums + [bonus_num]
+            if (len(set(winning_nums)) != 6
+                    or not all(1 <= n <= 45 for n in all_nums)
+                    or bonus_num in winning_nums):
+                messages.error(request, 'Numbers must be 7 unique integers between 1 and 45.')
+                return redirect('lotto:admin_draw')
+        else:
+            winning_nums = random.sample(range(1, 46), 6)
+            bonus_num = random.choice([n for n in range(1, 46) if n not in winning_nums])
 
         open_round.num1, open_round.num2, open_round.num3 = winning_nums[0], winning_nums[1], winning_nums[2]
         open_round.num4, open_round.num5, open_round.num6 = winning_nums[3], winning_nums[4], winning_nums[5]

@@ -7,20 +7,28 @@
 <p>Active round: <strong>Round {{ open_round.round_number }}</strong>
    (draw date: {{ open_round.draw_date|date:"Y-m-d H:i" }})</p>
 
-<h3>Number Preview</h3>
-<p>Use this to preview a possible draw outcome. The official winning numbers are
-   generated securely by the server when you confirm — this preview is not used.</p>
-
-<div id="preview">
-    <span id="preview-nums">—</span>
-    &nbsp;|&nbsp; Bonus: <span id="preview-bonus">—</span>
-</div>
-<button type="button" onclick="rollPreview()">Generate Preview</button>
-<br><br>
-
-<form method="post">
+<form method="post" id="draw-form">
     {% csrf_token %}
-    <button type="submit" onclick="return confirm('Execute draw for Round {{ open_round.round_number }}? Winning numbers will be generated now.');">
+
+    <label>
+        <input type="checkbox" id="manual-checkbox" name="manual_input" value="1">
+        Manually enter winning numbers
+    </label>
+
+    <div id="manual-fields" style="display:none; margin-top:12px;">
+        <p><strong>Winning numbers (6 unique integers, 1–45):</strong></p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            {% for i in "123456" %}
+            <input type="number" name="win{{ i }}" min="1" max="45"
+                   style="width:60px;" placeholder="{{ i }}">
+            {% endfor %}
+        </div>
+        <p style="margin-top:10px;"><strong>Bonus number (1–45, must differ from winning numbers):</strong></p>
+        <input type="number" name="bonus" min="1" max="45" style="width:60px;" placeholder="B">
+    </div>
+
+    <br>
+    <button type="submit" onclick="return confirmDraw();">
         Confirm Draw for Round {{ open_round.round_number }}
     </button>
 </form>
@@ -31,21 +39,20 @@
 
 <p><a href="{% url 'lotto:admin_sales' %}">View sales / winners</a></p>
 
+{% if open_round %}
 <script>
-function rollPreview() {
-    var nums = [];
-    while (nums.length < 6) {
-        var n = Math.floor(Math.random() * 45) + 1;
-        if (nums.indexOf(n) === -1) nums.push(n);
-    }
-    var pool = [];
-    for (var i = 1; i <= 45; i++) {
-        if (nums.indexOf(i) === -1) pool.push(i);
-    }
-    var bonus = pool[Math.floor(Math.random() * pool.length)];
+var checkbox = document.getElementById('manual-checkbox');
+var fields = document.getElementById('manual-fields');
+checkbox.addEventListener('change', function () {
+    fields.style.display = this.checked ? 'block' : 'none';
+});
 
-    document.getElementById('preview-nums').textContent = nums.join('  ');
-    document.getElementById('preview-bonus').textContent = bonus;
+function confirmDraw() {
+    var msg = checkbox.checked
+        ? 'Execute draw for Round {{ open_round.round_number }} with the numbers you entered?'
+        : 'Execute draw for Round {{ open_round.round_number }}? Winning numbers will be generated randomly.';
+    return confirm(msg);
 }
 </script>
+{% endif %}
 {% endblock %}
