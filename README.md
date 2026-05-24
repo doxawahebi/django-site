@@ -18,7 +18,7 @@ docker compose exec web python manage.py createsuperuser
 
 ## Create the first lotto round
 
-**Via Django admin** — go to `http://localhost/admin/`, log in as superuser, then add a `LottoRound` with `is_drawn = False`.
+**Via Django admin** — go to `http://localhost/lotto/admin/draw/`, log in as superuser, then click a `Create a new round.`.
 
 **Via shell:**
 
